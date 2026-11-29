@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help up down restart ps logs build build-test \
 	shell shell-root artisan composer migrate migrate-fresh seed \
-	cache-clear test lint verify clean
+	cache-clear test lint verify audit clean
 
 # Docker-first (CLAUDE.md standing decision 2): every target below runs inside
 # this repo's own compose stack. None of them invoke php/composer/npm on the
@@ -72,6 +72,10 @@ lint: $(ENV_FILE) ## Run Pint in check-only mode in the test-stage container
 	docker compose --profile test run --rm lint
 
 verify: build-test test lint ## Full Docker-based verification gate (what CI runs)
+
+audit: $(ENV_FILE) ## Run composer audit (abandoned=report) in the composer container
+	docker compose run --rm --user root --entrypoint composer composer audit \
+		--no-interaction --abandoned=report
 
 clean: ## Remove containers, the default network, and built images for this project
 	docker compose --profile test down --rmi local

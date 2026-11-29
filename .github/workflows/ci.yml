@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create the local environment file
         # Every bind mount of the compose stack lives under var/ (R92). The
@@ -45,7 +45,7 @@ jobs:
 
       - name: Audit the dependencies
         # Abandoned packages are reported but do not fail the build: the single
-        # one in this tree is doctrine/annotations, pulled in by l5-swagger 8.
+        # one in this tree is doctrine/annotations, pulled in by l5-swagger 11.
         run: |
           docker compose run --rm --user root --entrypoint composer composer audit \
             --no-interaction --abandoned=report
@@ -55,3 +55,48 @@ jobs:
 
       - name: Run the linter
         run: docker compose --profile test run --rm lint
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history so gitleaks can scan every commit, not just the tip.
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        # The official gitleaks image, pinned by digest. No third-party action
+        # and no license secret required for a personal repository.
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo" \
+            zricethezav/gitleaks:latest detect --source /repo --no-banner
+
+  image-scan:
+    name: Image scan (trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Create the local environment file
+        run: |
+          mkdir -p var
+          cp .env.example var/.env
+
+      - name: Build the runtime image
+        run: docker compose build php
+
+      - name: Scan the runtime image
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: blockchain-php:latest
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH

@@ -1,0 +1,22 @@
+name: blockchain-monitoring-api
+type: service
+description: >-
+  Blockchain token and transaction monitoring REST API. Stores token supply and
+  holder balances, pulls transactions from an upstream blockchain API, and
+  sends Telegram notifications for newly detected transactions.
+provides:
+  - api: src/be/storage/api-docs/api-docs.json
+  - openapi: src/be/storage/api-docs/api-docs.json
+depends_on:
+  services:
+    - postgresql
+    - redis
+  libraries:
+    - laravel/framework@^13.0
+    - laravel/sanctum@^4.0
+    - laravel/horizon@^5.30
+    - php-open-source-saver/jwt-auth@^2.7
+    - darkaonline/l5-swagger@^11.4
+    - predis/predis@^3.0
+runs_standalone: true
+related: []

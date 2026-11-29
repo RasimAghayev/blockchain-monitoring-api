@@ -186,15 +186,18 @@ qapılarını işlədir:
 | Təhlükəsizlik yoxlaması | `composer audit --abandoned=report` | ✅ |
 | Testlər | `docker compose --profile test run --rm test` | ✅ |
 | Lint | `docker compose --profile test run --rm lint` | ✅ |
+| Secret scan | `gitleaks detect` (tam tarixçə) | ✅ |
+| Image scan | `trivy` (runtime imajı, CRITICAL/HIGH) | ✅ |
 
 Pipeline yalnız `contents: read` icazəsi ilə işləyir, heç nə publish etmir və
-gizli açar istifadə etmir. `actions/checkout` sabit commit SHA-ya bağlıdır, ona
-görə etiket sürüşdürülə bilər. Runner-da yalnız Docker var — dil alətləri
-quraşdırılmır, bütün əmrlər laynerin öz imajlarından icra olunur.
+gizli açar istifadə etmir. Bütün `uses:` addımları son versiyanın commit SHA-sına
+bağlıdır (Node 24+), ona görə etiket sürüşdürülə bilər. Runner-da yalnız Docker
+var — dil alətləri quraşdırılmır, bütün əmrlər layihənin öz imajlarından icra olunur.
 
-İki sabit qovluq var: `master` (yayımlanmaya hazır) və `test` (inteqrasiya).
-Dəyişiklik `feature/*` qovluğundan `test`-ə, sonra `test`-dən `master`-ə
-çıxarılır.
+Üç sabit qovluq var: `main` (yayımlanmaya hazır, default), `preview` (stabil
+inteqrasiya) və `test` (inteqrasiya). Dəyişiklik `feature/*` qovluğundan `test`-ə,
+sonra `test`-dən `preview`-ə, sonra `preview`-dən `main`-ə promotion PR ilə
+çıxarılır. Bütün PR-lar `test`-ə açılır.
 
 ---
 

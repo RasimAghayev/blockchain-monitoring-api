@@ -1,184 +1,105 @@
-# Backend - ESDS Command Documentation
+# Command Documentation
 
-## Initial Setup
+This project is Docker-first (CLAUDE.md standing decision 2): every command runs
+inside this repo's own compose stack. Nothing invokes `php`/`composer`/`npm` on the
+host. The `Makefile` is the entry point; the commands below are what it wraps.
 
-### 1. Composer Installation & Updates
+## Prerequisites
+
+- Docker + Docker Compose v2 (BuildKit).
+- `make` (optional — every target is a one-line `docker compose` call you can run directly).
+
+## Initial setup
 
 ```bash
-# If composer.lock doesn't exist - Fresh Installation
-docker-compose run --rm composer install
-
-# If composer.lock exists - Update Dependencies
-docker-compose run --rm composer update
+# Create var/.env from .env.example (the Makefile does this automatically on first run)
+make up            # builds images and starts nginx, php, pgsql, redis
+# or, without make:
+cp .env.example var/.env
+docker compose up -d --build nginx php pgsql redis
 ```
 
-## Building and Configuration
+`var/.env` is the single environment file for the whole stack (every service mounts
+it). Review it before first run — the `POSTGRES_PASSWORD=pgsql` default is local-only.
 
-### 2. Build Docker Containers
+## Build & verify
+
 ```bash
-# Build and start containers in detached mode
-docker-compose up -d --build nginx 
-
-# Alternative command if experiencing build issues
-# DOCKER_BUILDKIT=0 docker-compose up --build nginx
+make build         # build every image (runtime + test)
+make build-test    # build only what verification needs (test, composer, pgsql, nginx, redis)
+make verify        # build-test + test + lint  (this is what CI runs)
 ```
 
-### 3. Fix Folder Permissions
+## Running the stack
+
 ```bash
-# Set proper ownership for project files
-docker-compose exec -it -u root php chown -R www-data:www-data .
+make up            # start nginx, php, pgsql, redis (detached)
+make down          # stop and remove containers (volumes preserved)
+make restart       # down + up
+make ps            # container status
+make logs          # tail logs from nginx, php, pgsql, redis
 ```
 
-### 4. Environment Setup
+## Composer / artisan
+
 ```bash
-# 1. Copy .env.example to .env
-cp .env.example .env
-
-# 2. Configure your .env file with appropriate settings
-# - Database credentials
-# - App settings
-# - Mail configuration
-# - Other environment-specific variables
+make composer ARGS="require foo/bar"     # run composer in the composer container
+make artisan ARGS="route:list"           # run an artisan command
+make shell                                # bash in the php-fpm (runtime) container
+make shell-root                           # root shell (e.g. to chown vendor/)
 ```
 
-## Application Setup
+## Database
 
-### 5. Storage Configuration
 ```bash
-# Create symbolic link for storage
-docker-compose run --rm artisan storage:link
+make migrate         # run pending migrations
+make migrate-fresh   # drop every table and re-run all migrations (destroys local data)
+make seed            # seed the database (DatabaseSeeder)
 ```
 
-### 6. Database Setup
+## Tests & lint
+
 ```bash
-# Run database migrations
-docker-compose run --rm artisan migrate
-
-# Seed the database with initial data
-docker-compose run --rm artisan db:seed
-
-# If you have a SQL backup file, restore it using:
-docker-compose exec pgsql bash -c "cd /docker-entrypoint-initdb.d && ./restore.sh"
+make test            # PHPUnit suite in the test-stage container
+make lint            # Pint in check-only mode
 ```
 
-### 7. API Documentation
+## Cache
+
 ```bash
-# Generate Swagger documentation (accessible at /swagger/documentation)
-docker-compose run --rm artisan l5-swagger:generate --all
+make cache-clear     # config:clear + route:clear + view:clear + cache:clear
 ```
 
-### 8. Route List Commands
+## API documentation
+
+Swagger UI is served at `/swagger/documentation` (or the path in
+`config/l5-swagger.php`). Regenerate the spec after changing `@OA` docblocks:
+
 ```bash
-# List all registered routes
-docker-compose run --rm artisan route:list
-
-# List routes in compact form
-docker-compose run --rm artisan route:list --compact
-
-# List routes for specific method (GET, POST, etc.)
-docker-compose run --rm artisan route:list --method=GET
-
-# Search for specific routes
-docker-compose run --rm artisan route:list --name=user
-
-# Show routes with their middleware
-docker-compose run --rm artisan route:list --show=middleware
-
-# Export routes to JSON format
-docker-compose run --rm artisan route:list --json
-
-# Show only API routes
-docker-compose run --rm artisan route:list --path=api
+make artisan ARGS="l5-swagger:generate --all"
 ```
 
-## Maintenance Commands
+## Services (docker-compose.yml)
 
-### 9. Cache Management
-```bash
-# Clear application cache, config, and other cached data
-docker-compose run --rm artisan optimize:clear
-```
+| Service    | Role                       | Notes |
+|------------|----------------------------|-------|
+| `nginx`    | Web server                 | ports 80/443; depends on php, pgsql (health) |
+| `php`      | PHP-FPM runtime            | `runtime` target; depends on pgsql (health) |
+| `composer` | Composer                   | `cli` target; working dir `/var/www/html/be` |
+| `artisan`  | Laravel CLI                | `runtime` target; entrypoint `php artisan` |
+| `test`     | PHPUnit (test stage)       | profile `test`; entrypoint `composer test` |
+| `lint`     | Pint (test stage)          | profile `test`; entrypoint `vendor/bin/pint --test` |
+| `pgsql`    | PostgreSQL 19              | port 6432→5432; healthcheck `pg_isready` |
+| `redis`    | Redis                      | port 8002→6379; local build |
 
-### 10. Stop All Services
-```bash
-# Stop all running containers and remove networks
-docker-compose down
-```
-
-## Available Services
-
-The project includes the following Docker services:
-
-1. **nginx** - Web Server
-   - Ports: 80, 443
-   - Dependencies: php, pgsql, redis, pgadmin
-
-2. **php** - PHP-FPM Service
-   - Mounts project root
-   - Uses environment from .env
-
-3. **composer** - PHP Dependency Manager
-   - Working directory: /var/www/html
-   - For managing PHP packages
-
-4. **artisan** - Laravel Command Line Tool
-   - For running Laravel commands
-   - Working directory: /var/www/html
-
-5. **phpunit** - Testing Service
-   - For running PHP unit tests
-   - Working directory: /var/www/html
-
-6. **pgsql** - PostgreSQL Database
-   - Port: 5432 (configurable via DB_PORT)
-   - Includes backup restoration capability
-   - Uses custom Dockerfile with timezone configuration
-
-7. **pgadmin** - PostgreSQL Admin Interface
-   - Port: 5050
-   - Web-based PostgreSQL management tool
-   - Credentials from MAIL_USERNAME/MAIL_PASSWORD
-
-8. **redis** - Redis Server
-   - Port: 6379 (configurable via REDIS_PORT)
-   - Password protected
-   - Persistence enabled
+All services are on the `blockchain` network. Every bind mount lives under `var/`
+(R92); no named volumes.
 
 ## Troubleshooting
 
-If you encounter any issues:
-
-1. Ensure all containers are running:
-```bash
-docker-compose ps
-```
-
-2. Check container logs:
-```bash
-# View logs for a specific service
-docker-compose logs [service_name]
-
-# Available service names:
-# - nginx
-# - php
-# - composer
-# - artisan
-# - phpunit
-# - pgsql
-# - pgadmin
-# - redis
-```
-
-3. Common issues:
-   - Permission problems: Run the folder permission command (Step 3)
-   - Database connection issues: Verify .env database credentials
-   - Cache-related problems: Run optimize:clear command
-
-## Notes
-
-- Always ensure your .env file is properly configured before running migrations
-- Keep your composer dependencies up to date
-- Regularly clear cache when making configuration changes
-- Check logs if you encounter any issues
-- Make sure all required ports are available on your system
-- All services are connected through the 'esds' network
+1. `make ps` — confirm containers are up.
+2. `make logs` — inspect a service's logs.
+3. Permission problems on `vendor/`/`storage` → `make shell-root` then
+   `chown -R www-data:www-data /var/www/html/be`.
+4. Database connection issues → check `var/.env` `DB_*` / `POSTGRES_*` values match.
+5. Cache-related problems → `make cache-clear`.

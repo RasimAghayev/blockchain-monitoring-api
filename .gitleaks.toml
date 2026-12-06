@@ -1,0 +1,9 @@
+# Gitleaks configuration.
+# The only matches in this repo are fake blockchain addresses in test fixtures
+# (src/be/tests/**) — 0x... hex strings that are not credentials. They are
+# allowlisted by path so the secret-scan gate stays strict everywhere else.
+[allowlist]
+description = "Test fixtures contain fake blockchain addresses, not secrets"
+paths = [
+  '''src/be/tests/''',
+]

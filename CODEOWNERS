@@ -1,0 +1,8 @@
+# Default maintainers for this repository.
+# Required status checks must pass before merge.
+
+*       @RasimAghayev
+
+/.github/    @RasimAghayev
+/docker/     @RasimAghayev
+/src/be/     @RasimAghayev

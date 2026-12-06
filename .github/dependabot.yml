@@ -1,12 +1,13 @@
 version: 2
 updates:
   - package-ecosystem: "composer"
-    directory: "/"
+    directory: "/src/be"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "06:00"
     open-pull-requests-limit: 10
+    target-branch: "preview"
     labels:
       - "dependencies"
       - "composer"
@@ -15,12 +16,13 @@ updates:
       prefix-development: "build(deps-dev)"
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directory: "/src/be"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "06:00"
     open-pull-requests-limit: 10
+    target-branch: "preview"
     labels:
       - "dependencies"
       - "npm"
@@ -35,6 +37,7 @@ updates:
       day: "monday"
       time: "06:00"
     open-pull-requests-limit: 5
+    target-branch: "preview"
     labels:
       - "dependencies"
       - "docker"
@@ -48,6 +51,7 @@ updates:
       day: "monday"
       time: "06:00"
     open-pull-requests-limit: 5
+    target-branch: "preview"
     labels:
       - "dependencies"
       - "github-actions"

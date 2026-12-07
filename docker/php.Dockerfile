@@ -9,7 +9,7 @@
 # REDIS_CLIENT defaults to the pure-PHP `predis/predis` package already in
 # composer.json, so no native Redis extension is needed in any image.
 
-FROM php:8.6-fpm@sha256:23da58abd99055b97191fcca104126d552cc7b96c8cfe25f724311d52635696d AS runtime-build
+FROM php:8.6-fpm@sha256:df9ead21fc3a43c80587a5461db3b859b0f6e3effe5da33a22fc762d5d8a4364 AS runtime-build
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpng-dev \
@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
     curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-FROM php:8.6-fpm@sha256:23da58abd99055b97191fcca104126d552cc7b96c8cfe25f724311d52635696d AS runtime
+FROM php:8.6-fpm@sha256:df9ead21fc3a43c80587a5461db3b859b0f6e3effe5da33a22fc762d5d8a4364 AS runtime
 COPY --from=runtime-build /usr/local/bin/composer /usr/local/bin/composer
 COPY --from=runtime-build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=runtime-build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
@@ -60,7 +60,7 @@ USER www-data
 WORKDIR /app
 CMD ["composer"]
 
-FROM php:8.6-fpm@sha256:23da58abd99055b97191fcca104126d552cc7b96c8cfe25f724311d52635696d AS test
+FROM php:8.6-fpm@sha256:df9ead21fc3a43c80587a5461db3b859b0f6e3effe5da33a22fc762d5d8a4364 AS test
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential libpng-dev libpq-dev libonig-dev libxml2-dev libzip-dev \
     libfreetype6-dev libjpeg62-turbo-dev libsqlite3-dev zip curl unzip git && \

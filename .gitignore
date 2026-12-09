@@ -56,3 +56,9 @@
 
 # Runtime state. Every bind mount of the compose stack lives here (R92).
 /var/
+# Repo standards: secrets and IDE artifacts (CLAUDE.md)
+*.pem
+id_rsa*
+id_ed25519*
+.idea/
+

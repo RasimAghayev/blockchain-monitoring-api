@@ -54,7 +54,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git libjpeg62-turbo-dev libpng-dev libzip-dev libpq-dev unzip \
     && docker-php-ext-install bcmath exif pcntl posix zip pdo_pgsql \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY --from=composer/composer:2-bin@sha256:2990de2e55e336422625cdac47b76dcf66a19e5b624d9c8b2f2c30a016242a58 /composer /usr/local/bin/composer
+COPY --from=composer/composer:2-bin@sha256:d3e0428ae2845c9a97ffc106720a3eacd8316729f976b760b29c226a84fce6af /composer /usr/local/bin/composer
 ENV COMPOSER_MEMORY_LIMIT=-1
 USER www-data
 WORKDIR /app
@@ -68,7 +68,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pdo mbstring exif pcntl posix bcmath gd zip pdo_sqlite pdo_pgsql && \
     docker-php-ext-configure pgsql --with-pgsql=/usr/local/pgsql && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY --from=composer/composer:2-bin@sha256:2990de2e55e336422625cdac47b76dcf66a19e5b624d9c8b2f2c30a016242a58 /composer /usr/local/bin/composer
+COPY --from=composer/composer:2-bin@sha256:d3e0428ae2845c9a97ffc106720a3eacd8316729f976b760b29c226a84fce6af /composer /usr/local/bin/composer
 WORKDIR /var/www/html/be
 USER www-data
 CMD ["php-fpm"]

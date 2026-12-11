@@ -1,1 +1,90 @@
-stages:   - validate  validate:   image: alpine:3.20   script:     - echo CI_VALIDATION_OK
+stages:
+  - validate
+  - test
+  - security
+  - scan
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+
+# Cache composer dependencies between runs
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - src/be/vendor/
+
+# Use Docker-in-Docker for building images
+services:
+  - docker:dind
+
+before_script:
+  - docker info
+  - mkdir -p var
+  - cp .env.example var/.env
+
+validate:
+  stage: validate
+  image: docker:27-cli
+  script:
+    - docker compose build test composer
+  tags:
+    - docker
+
+composer_install:
+  stage: test
+  image: docker:27-cli
+  script:
+    - docker compose run --rm --user root --entrypoint composer composer install --no-interaction --no-progress --prefer-dist
+    - sudo chown -R 33:33 src/be/vendor src/be/storage src/be/bootstrap/cache
+  tags:
+    - docker
+
+composer_audit:
+  stage: test
+  image: docker:27-cli
+  script:
+    - docker compose run --rm --entrypoint composer composer audit --no-interaction --abandoned=report
+  tags:
+    - docker
+
+run_tests:
+  stage: test
+  image: docker:27-cli
+  script:
+    - docker compose --profile test run --rm test
+  tags:
+    - docker
+
+run_lint:
+  stage: test
+  image: docker:27-cli
+  script:
+    - docker compose --profile test run --rm lint
+  tags:
+    - docker
+
+secret_scan:
+  stage: security
+  image: docker:27-cli
+  script:
+    - docker run --rm -v "${CI_PROJECT_DIR}:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner
+  tags:
+    - docker
+
+image_scan:
+  stage: scan
+  image: docker:27-cli
+  script:
+    - docker compose build php
+    - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "${CI_PROJECT_DIR}:/repo" aquasec/trivy:latest image --exit-code 0 --ignore-unfixed --severity CRITICAL,HIGH blockchain-php:latest
+  tags:
+    - docker
+
+# Only run on main, preview, and test branches
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "preview"
+    - if: $CI_COMMIT_BRANCH == "test"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"

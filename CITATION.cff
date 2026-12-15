@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "blockchain-monitoring-api"
+abstract: "Blockchain token __DESC__ transaction monitoring REST API — Laravel 13 (PHP 8.6), PostgreSQL 19, Redis, Sanctum, JWT, Docker-only, Swagger/OpenAPI docs"
+type: software
+authors:
+  - family-names: "Aghayev"
+    given-names: "Rasim"
+repository-code: "https://github.com/RasimAghayev/blockchain-monitoring-api"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-15"
+keywords: []

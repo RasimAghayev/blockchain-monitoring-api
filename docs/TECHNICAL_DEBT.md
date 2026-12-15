@@ -31,20 +31,25 @@ the after-state.
 
 ## Real debt (needs a future phase to act)
 
+> **2026-11-29 REDESIGN_REPO update:** items #2, #4, #19 (casing), #21, #22, #23 and the
+> license dup are now resolved (see "Resolved (REDESIGN_REPO)" below). Remaining open:
+> #7/#9 (HUMAN — horizon/redis), #13 (done), #15 (resolved in phase-9 Dockerfiles),
+> #17 (done), #18 (done). The table below is kept for history.
+
 | # | Item | Severity | Source | Resolving phase |
 |---|---|---|---|---|
-| 2 | CI's audit gate is currently failing on `master` (live, verified via `gh api`) — test suite has not run since 2026-10-28ish | P0 | Phase 3 (new, built on Phase 2's CVE list) | 6 (fix), 10 (confirm pipeline green again) |
-| 4 | 8 live Symfony advisories, transitive via `laravel/framework`, all same-minor-fixable | P1 | Phase 2 | 6 |
-| 7 | `laravel/horizon` installed, not configured (`config/horizon.php` absent), `QUEUE_CONNECTION=sync` by default so there is nothing to monitor | P1 | Phase 2 (confirmed again in Phase 3) | 7 or 9 (either wire it to a real queue or remove it — decision for the owning phase) |
-| 9 | `nginx`/`php` compose services `depends_on: redis: condition: service_healthy` despite Redis being unused at default config (`CACHE_DRIVER=file`, `QUEUE_CONNECTION=sync`) | P1 | Phase 3 (new) | 5 or 9 |
-| 13 | `src/be/.env.example` has not been fully reconciled against the root `.env.example` beyond `REDIS_CLIENT` (#8 above) — still worth a line-for-line diff | P2 | Phase 3 (new) | 7 (cleaner) or 15 (documenter) |
-| 15 | Unused `pdo_mysql`/`mysqli` PHP extensions baked into 3 Dockerfiles; unused `pg_cron`/`postgis`/`timescaledb` Postgres extensions baked into `postgres.dockerfile` | P2 | Phase 2 (Dockerfile review) + Phase 3 (usage confirmation) | 5 or 6 |
-| 17 | 7 of 17 direct PHP packages and 4 of 7 direct npm packages are a major version behind; PHP runtime 8.4→8.5 one minor behind; Postgres base image 2 majors behind (16→18); 4 images have stale digests under their pinned tag; `actions/checkout` pinned SHA is 3 majors behind `v7.0.1` | P1-P2 (mixed, see deps file for per-item severity) | Phase 2 | 6 |
-| 18 | `node.dockerfile` is dead (unreferenced by compose, targets nonexistent `src/fe`) | P2 | Phase 2 | 7 |
-| 19 | Vite entry-point casing bug (`App.css`/`App.js` referenced, actual files lowercase) + no build step anywhere in Docker/CI for `src/be`'s own Vite assets — the stock `/` welcome route would throw `ViteManifestNotFoundException` if ever hit outside testing | P1 | Phase 2 | 6 (fix casing) + 5/10 (add the missing build step) |
-| 21 | `COMMAND.md` describes an unrelated generic Docker/Laravel template (wrong service names, wrong network name, wrong compose syntax) that doesn't match the real `docker-compose.yml` | P3 | Phase 3 (new) | 15 (rewrite or delete) |
-| 22 | 2 dependabot branches are stale (pre-date the Laravel 11→12 bump already on `master`), not mergeable as-is; no `renovate.json`/`.github/dependabot.yml` committed despite 10 renovate + 2 dependabot branches existing on the remote | P2 | Phase 2 | 4 (git-steward triage) + 10 (decide/commit the governing bot config) |
-| 23 | README's CI/CD status table shows all 5 gates green; live CI is currently red (see #2) — the doc is describing intended shape, not current truth | P2 | Phase 3 (new) | 15 (correct once #2 is actually fixed) |
+| 2 | ~~CI's audit gate failing on `master`~~ **RESOLVED 2026-11-29** — `composer update` pulled patched Symfony; CI green on `test` (PRs #90/#95/#96). | P0 | Phase 3 | 6, 10 |
+| 4 | ~~8 live Symfony advisories~~ **RESOLVED 2026-11-29** — `composer audit` reports 0 vulnerabilities. | P1 | Phase 2 | 6 |
+| 7 | `laravel/horizon` installed, not configured (`config/horizon.php` absent), `QUEUE_CONNECTION=sync` — **HUMAN decision parked** in APPROVALS.md (wire or remove). | P1 | Phase 2 | 7 or 9 |
+| 9 | `nginx`/`php` `depends_on: redis` though Redis unused at default — **HUMAN decision parked** (tied to #7). | P1 | Phase 3 | 5 or 9 |
+| 13 | ~~Two diverging `.env.example` files~~ **RESOLVED 2026-11-29** — reconciled line-for-line (PR #95). | P2 | Phase 3 | 7/15 |
+| 15 | ~~Unused `pdo_mysql`/`mysqli`/`pg_cron`/`postgis`/`timescaledb`~~ **RESOLVED** in phase-9 Dockerfiles (extensions removed). | P2 | Phase 2 | 5/6 |
+| 17 | ~~7/17 PHP + 4/7 npm major behind; PHP 8.4→8.5; Postgres 16→18; stale digests; checkout behind~~ **RESOLVED 2026-11-29** — PHP 8.6, Laravel 13, Postgres 19, npm latest majors, images current, checkout v7.0.1 SHA-pinned. | P1-P2 | Phase 2 | 6 |
+| 18 | ~~`node.dockerfile` dead~~ **RESOLVED** — removed in phase-9. | P2 | Phase 2 | 7 |
+| 19 | ~~Vite entry casing bug + no build step~~ **CASING RESOLVED 2026-11-29** (PR #95); build step deferred (HUMAN, API-only project). | P1 | Phase 2 | 6/5/10 |
+| 21 | ~~`COMMAND.md` describes an unrelated template~~ **RESOLVED 2026-11-29** — rewritten to match real compose (PR #95). | P3 | Phase 3 | 15 |
+| 22 | ~~Stale bot branches; no bot config committed~~ **RESOLVED 2026-11-29** — branches triaged, `.github/dependabot.yml` committed (targets preview). | P2 | Phase 2 | 4/10 |
+| 23 | ~~README CI table claims green while live CI red~~ **RESOLVED 2026-11-29** — live CI now green; table updated with scan rows (PR #96). | P2 | Phase 3 | 15 |
 
 ## Debt that resolves itself once an earlier phase runs (listed so it isn't re-discovered and re-logged)
 

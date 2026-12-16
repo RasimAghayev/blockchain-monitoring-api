@@ -7,7 +7,31 @@ project does not yet cut version tags, so changes accumulate under
 
 ## [Unreleased]
 
-Phase 9 hardening pass, branch `phase-9/hardening-auth-security`. Full before/after
+### Changed (REDESIGN_REPO pass — branch model, CI, deps, refactor)
+- Default branch renamed `master` → `main`; `test`/`preview` reset from `main`;
+  every feature PR now targets `test` (promotion `test → preview → main`).
+- `.github/workflows/ci.yml`: triggers `[main, preview, test]`; all `uses:` SHA-pinned
+  to latest Node 24+ releases; new `secret-scan` (gitleaks, full history) and
+  `image-scan` (trivy) jobs; `permissions: contents: read`; `timeout-minutes` on every job.
+- `.github/dependabot.yml`: composer/npm `directory` corrected to `/src/be`;
+  `target-branch: preview` on all ecosystems.
+- `composer.lock` updated to patched Symfony — clears 5 advisories (http-kernel,
+  mailer, routing); `composer audit` now reports 0 vulnerabilities.
+- `src/be/.env.example` reconciled line-for-line with root `.env.example`.
+- `COMMAND.md` rewritten to match the real compose stack (was an unrelated template).
+- Vite entry casing fixed (`App.css`/`App.js` → `app.css`/`app.js`).
+- Duplicate `LICENSE.md` removed (kept `LICENSE`, 2026).
+- Added `SUPPORT.md`, `CODEOWNERS`, `repo-manifest.yaml`; Discussions + Wiki enabled.
+- `Makefile`: added `audit` target.
+- `.gitleaks.toml` allowlists fake blockchain addresses in test fixtures.
+
+### Parked (HUMAN decisions — see `projects/info/state/APPROVALS.md`)
+- Horizon #7 / redis `depends_on` #9: wire or remove `laravel/horizon` (AI recommends
+  remove for now; no async jobs today).
+- l5-swagger 11 → 12: deferred (12 drops the doctrine/annotations docblock analyser).
+- Vite asset build step: deferred (API-only project; welcome route has inline-CSS fallback).
+
+### Phase 9 hardening pass, branch `phase-9/hardening-auth-security`. Full before/after
 detail for each item lives in `docs/TECHNICAL_DEBT.md`'s "Resolved" table; this entry
 is the Keep-a-Changelog-shaped summary.
 

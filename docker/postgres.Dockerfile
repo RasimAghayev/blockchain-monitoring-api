@@ -1,7 +1,7 @@
 # Use the official PostgreSQL Alpine image
 # Digest pinned (R91): a floating tag silently changes the build input.
 # Postgres 19 (latest stable, standing decision 1).
-FROM postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+FROM postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
 
 # Add metadata labels
 LABEL maintainer="Rasim Aghayev <rasimaqayev@gmail.com>" \
